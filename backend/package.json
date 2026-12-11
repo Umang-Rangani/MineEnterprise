@@ -1,9 +1,11 @@
+
 {
   "name": "backend",
   "version": "0.0.0",
   "private": true,
   "scripts": {
-    "start": "nodemon ./bin/www"
+    "start": "node ./bin/www",
+    "dev": "nodemon ./bin/www"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
@@ -20,5 +22,8 @@
     "multer": "^2.5.0",
     "nodemailer": "^10.3.0",
     "pdfkit": "^0.20.2"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.14"
   }
 }
