@@ -365,6 +365,11 @@ router.post("/login", async (req, res) => {
       path: "/",
     });
 
+    console.log(
+      "Login Set-Cookie header created:",
+      Boolean(res.getHeader("Set-Cookie")),
+    );
+
     await recordActivity({
       actor: {
         userId: user._id,
