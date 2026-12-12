@@ -1,22 +1,22 @@
-const express = require('express')
-const bcrypt = require('bcryptjs')
-const jwt = require('jsonwebtoken')
-const User = require('../models/User')
-const Company = require('../models/Company')
-const authMiddleware = require('../middleware/authMiddleware')
-const logSystemActivity = require('../services/systemActivityService')
+const express = require("express");
+const bcrypt = require("bcryptjs");
+const jwt = require("jsonwebtoken");
+const User = require("../models/User");
+const Company = require("../models/Company");
+const authMiddleware = require("../middleware/authMiddleware");
+const logSystemActivity = require("../services/systemActivityService");
 
-const router = express.Router()
+const router = express.Router();
 
 const recordActivity = async (data) => {
   try {
-    await logSystemActivity(data)
+    await logSystemActivity(data);
   } catch (error) {
-    console.error('Activity recording failed:', error.message)
+    console.error("Activity recording failed:", error.message);
   }
-}
+};
 
-router.get('/me', authMiddleware, async (req, res) => {
+router.get("/me", authMiddleware, async (req, res) => {
   try {
     return res.status(200).json({
       success: true,
@@ -28,81 +28,81 @@ router.get('/me', authMiddleware, async (req, res) => {
         roles: Array.isArray(req.user.roles) ? req.user.roles : [],
         companyId: req.user.companyId || null,
       },
-    })
+    });
   } catch (error) {
-    console.error('Session restore error:', error)
+    console.error("Session restore error:", error);
 
     return res.status(500).json({
       success: false,
-      message: 'Unable to restore session.',
-    })
+      message: "Unable to restore session.",
+    });
   }
-})
+});
 
-router.patch('/profile', authMiddleware, async (req, res) => {
+router.patch("/profile", authMiddleware, async (req, res) => {
   try {
-    if (req.user.role !== 'SuperAdmin' || req.user.companyId) {
+    if (req.user.role !== "SuperAdmin" || req.user.companyId) {
       return res.status(403).json({
         success: false,
-        message: 'Only SuperAdmin can update this profile.',
-      })
+        message: "Only SuperAdmin can update this profile.",
+      });
     }
 
-    const { name, phone } = req.body
+    const { name, phone } = req.body;
 
-    if (typeof name !== 'string' || !name.trim()) {
+    if (typeof name !== "string" || !name.trim()) {
       return res.status(400).json({
         success: false,
-        message: 'Name is required.',
-      })
+        message: "Name is required.",
+      });
     }
 
     if (name.trim().length < 2 || name.trim().length > 100) {
       return res.status(400).json({
         success: false,
-        message: 'Name must be between 2 and 100 characters.',
-      })
+        message: "Name must be between 2 and 100 characters.",
+      });
     }
 
-    if (phone !== undefined && typeof phone !== 'string') {
+    if (phone !== undefined && typeof phone !== "string") {
       return res.status(400).json({
         success: false,
-        message: 'Invalid phone number.',
-      })
+        message: "Invalid phone number.",
+      });
     }
 
     if (phone && phone.trim().length > 20) {
       return res.status(400).json({
         success: false,
-        message: 'Phone number cannot exceed 20 characters.',
-      })
+        message: "Phone number cannot exceed 20 characters.",
+      });
     }
 
     const user = await User.findOne({
       _id: req.user.userId,
-      role: 'SuperAdmin',
-      status: 'Active',
+      role: "SuperAdmin",
+      status: "Active",
       companyId: null,
-    })
+    });
 
     if (!user) {
       return res.status(404).json({
         success: false,
-        message: 'SuperAdmin account not found.',
-      })
+        message: "SuperAdmin account not found.",
+      });
     }
 
-    user.name = name.trim()
+    user.name = name.trim();
 
     if (phone !== undefined) {
-      user.phone = phone.trim()
+      user.phone = phone.trim();
     }
 
-    await user.save()
+    await user.save();
 
     return res.status(200).json({
       success: true,
-      message: 'Profile updated successfully.',
+      message: "Profile updated successfully.",
       user: {
         id: user._id,
         name: user.name,
@@ -110,78 +110,78 @@ router.patch('/profile', authMiddleware, async (req, res) => {
         phone: user.phone,
         role: user.role,
       },
-    })
+    });
   } catch (error) {
-    console.error('SuperAdmin profile update error:', error)
+    console.error("SuperAdmin profile update error:", error);
 
     return res.status(500).json({
       success: false,
-      message: 'Unable to update profile.',
-    })
+      message: "Unable to update profile.",
+    });
   }
-})
+});
 
-
-router.post('/setup', async (req, res) => {
+router.post("/setup", async (req, res) => {
   try {
-    const { name, email, password, phone, setupKey } = req.body
-    const serverSetupKey = process.env.SUPERADMIN_SETUP_KEY
+    const { name, email, password, phone, setupKey } = req.body;
+    const serverSetupKey = process.env.SUPERADMIN_SETUP_KEY;
 
     if (!serverSetupKey) {
       return res.status(503).json({
         success: false,
-        message: 'SuperAdmin setup is not configured.',
-      })
+        message: "SuperAdmin setup is not configured.",
+      });
     }
 
     if (!setupKey || setupKey !== serverSetupKey) {
       return res.status(403).json({
         success: false,
-        message: 'Invalid setup key.',
-      })
+        message: "Invalid setup key.",
+      });
     }
 
     const existingSuperAdmin = await User.findOne({
-      role: 'SuperAdmin',
-    })
+      role: "SuperAdmin",
+    });
 
     if (existingSuperAdmin) {
       return res.status(409).json({
         success: false,
-        message: 'SuperAdmin has already been created.',
-      })
+        message: "SuperAdmin has already been created.",
+      });
     }
 
     if (!name?.trim() || !email?.trim() || !password || password.length < 8) {
       return res.status(400).json({
         success: false,
-        message: 'Name, email and password of at least 8 characters are required.',
-      })
+        message:
+          "Name, email and password of at least 8 characters are required.",
+      });
     }
 
-    const normalizedEmail = email.trim().toLowerCase()
+    const normalizedEmail = email.trim().toLowerCase();
 
     const existingUser = await User.findOne({
       email: normalizedEmail,
-    })
+    });
 
     if (existingUser) {
       return res.status(409).json({
         success: false,
-        message: 'An account with this email already exists.',
-      })
+        message: "An account with this email already exists.",
+      });
     }
 
-    const hashedPassword = await bcrypt.hash(password, 12)
+    const hashedPassword = await bcrypt.hash(password, 12);
 
     const superAdmin = await User.create({
       name: name.trim(),
       email: normalizedEmail,
       password: hashedPassword,
-      phone: phone?.trim() || '',
-      role: 'SuperAdmin',
-      status: 'Active',
-    })
+      phone: phone?.trim() || "",
+      role: "SuperAdmin",
+      status: "Active",
+    });
 
     await recordActivity({
       actor: {
@@ -190,14 +190,14 @@ router.post('/setup', async (req, res) => {
         email: superAdmin.email,
         role: superAdmin.role,
       },
-      action: 'SUPERADMIN_SETUP',
+      action: "SUPERADMIN_SETUP",
       description: `SuperAdmin account created for ${superAdmin.name}.`,
       req,
-    })
+    });
 
     return res.status(201).json({
       success: true,
-      message: 'SuperAdmin created successfully.',
+      message: "SuperAdmin created successfully.",
       user: {
         id: superAdmin._id,
         name: superAdmin.name,
@@ -205,69 +205,73 @@ router.post('/setup', async (req, res) => {
         role: superAdmin.role,
         status: superAdmin.status,
       },
-    })
+    });
   } catch (error) {
     if (error.code === 11000) {
       return res.status(409).json({
         success: false,
-        message: 'An account with this email already exists.',
-      })
+        message: "An account with this email already exists.",
+      });
     }
 
-    console.error('SuperAdmin setup error:', error)
+    console.error("SuperAdmin setup error:", error);
 
     return res.status(500).json({
       success: false,
-      message: 'Failed to create SuperAdmin.',
-    })
+      message: "Failed to create SuperAdmin.",
+    });
   }
-})
+});
 
-router.post('/login', async (req, res) => {
+router.post("/login", async (req, res) => {
   try {
-    const { email, password } = req.body
+    const { email, password } = req.body;
 
     if (!email?.trim() || !password) {
       return res.status(400).json({
         success: false,
-        message: 'Email and password are required.',
-      })
+        message: "Email and password are required.",
+      });
     }
 
     if (!process.env.JWT_SECRET) {
       return res.status(500).json({
         success: false,
-        message: 'Authentication is not configured.',
-      })
+        message: "Authentication is not configured.",
+      });
     }
 
-    const normalizedEmail = email.trim().toLowerCase()
+    const normalizedEmail = email.trim().toLowerCase();
 
     const user = await User.findOne({
       email: normalizedEmail,
-    }).select('+password')
+    }).select("+password");
 
-    if (!user || user.status !== 'Active' || !['SuperAdmin', 'CompanyAdmin'].includes(user.role)) {
+    if (
+      !user ||
+      user.status !== "Active" ||
+      !["SuperAdmin", "CompanyAdmin"].includes(user.role)
+    ) {
       await recordActivity({
         actor: {
           email: normalizedEmail,
         },
-        action: 'LOGIN_FAILED',
+        action: "LOGIN_FAILED",
         description: `Failed login attempt for ${normalizedEmail}.`,
         metadata: {
           attemptedEmail: normalizedEmail,
-          reason: 'Invalid account or inactive user.',
+          reason: "Invalid account or inactive user.",
         },
         req,
-      })
+      });
 
       return res.status(401).json({
         success: false,
-        message: 'Invalid email or password.',
-      })
+        message: "Invalid email or password.",
+      });
     }
 
-    const isPasswordValid = await bcrypt.compare(password, user.password)
+    const isPasswordValid = await bcrypt.compare(password, user.password);
 
     if (!isPasswordValid) {
       await recordActivity({
@@ -277,36 +281,36 @@ router.post('/login', async (req, res) => {
           email: user.email,
           role: user.role,
         },
-        action: 'LOGIN_FAILED',
+        action: "LOGIN_FAILED",
         description: `Failed login attempt for ${user.email}.`,
         metadata: {
           attemptedEmail: normalizedEmail,
-          reason: 'Incorrect password.',
+          reason: "Incorrect password.",
         },
         req,
-      })
+      });
 
       return res.status(401).json({
         success: false,
-        message: 'Invalid email or password.',
-      })
+        message: "Invalid email or password.",
+      });
     }
 
-    let companyId = user.companyId || null
-    let company = null
+    let companyId = user.companyId || null;
+    let company = null;
 
-    if (user.role === 'CompanyAdmin') {
+    if (user.role === "CompanyAdmin") {
       if (companyId) {
-        company = await Company.findById(companyId)
+        company = await Company.findById(companyId);
       }
 
       if (!company) {
         company = await Company.findOne({
           owner: user._id,
-        })
+        });
       }
 
-      if (!company || company.status !== 'Approved') {
+      if (!company || company.status !== "Approved") {
         await recordActivity({
           actor: {
             userId: user._id,
@@ -320,22 +324,25 @@ router.post('/login', async (req, res) => {
                 companyName: company.companyName,
               }
             : null,
-          action: 'LOGIN_FAILED',
+          action: "LOGIN_FAILED",
           description: `Login blocked for ${user.email} because the company is not approved.`,
           metadata: {
             attemptedEmail: normalizedEmail,
-            reason: company?.status || 'Company not found.',
+            reason: company?.status || "Company not found.",
           },
           req,
-        })
+        });
 
         return res.status(403).json({
           success: false,
-          message: company?.status === 'Rejected' ? 'Your company registration has been rejected.' : 'Your company is awaiting approval.',
-        })
+          message:
+            company?.status === "Rejected"
+              ? "Your company registration has been rejected."
+              : "Your company is awaiting approval.",
+        });
       }
 
-      companyId = company._id
+      companyId = company._id;
     }
 
     const token = jwt.sign(
@@ -346,17 +353,17 @@ router.post('/login', async (req, res) => {
       },
       process.env.JWT_SECRET,
       {
-        expiresIn: '1d',
+        expiresIn: "1d",
       },
-    )
+    );
 
-    res.cookie('token', token, {
+    res.cookie("token", token, {
       httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
+      secure: true,
+      sameSite: "none",
       maxAge: 24 * 60 * 60 * 1000,
-      path: '/',
-    })
+      path: "/",
+    });
 
     await recordActivity({
       actor: {
@@ -371,14 +378,14 @@ router.post('/login', async (req, res) => {
             companyName: company.companyName,
           }
         : null,
-      action: 'LOGIN_SUCCESS',
+      action: "LOGIN_SUCCESS",
       description: `${user.name} logged in successfully.`,
       req,
-    })
+    });
 
     return res.status(200).json({
       success: true,
-      message: 'Login successful.',
+      message: "Login successful.",
       user: {
         id: user._id,
         name: user.name,
@@ -387,34 +394,37 @@ router.post('/login', async (req, res) => {
         status: user.status,
         companyId,
       },
-    })
+    });
   } catch (error) {
-    console.error('Login error:', error)
+    console.error("Login error:", error);
 
     return res.status(500).json({
       success: false,
-      message: 'Login failed. Please try again.',
-    })
+      message: "Login failed. Please try again.",
+    });
   }
-})
+});
 
-router.post('/logout', async (req, res) => {
+router.post("/logout", async (req, res) => {
   try {
-    const token = req.cookies?.token
+    const token = req.cookies?.token;
 
     if (token && process.env.JWT_SECRET) {
       try {
-        const decoded = jwt.verify(token, process.env.JWT_SECRET)
+        const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
-        const user = await User.findById(decoded.userId)
+        const user = await User.findById(decoded.userId);
 
         if (user) {
-          let company = null
+          let company = null;
 
-          if (user.role === 'CompanyAdmin') {
+          if (user.role === "CompanyAdmin") {
             company = await Company.findOne({
-              $or: [...(user.companyId ? [{ _id: user.companyId }] : []), { owner: user._id }],
-            })
+              $or: [
+                ...(user.companyId ? [{ _id: user.companyId }] : []),
+                { owner: user._id },
+              ],
+            });
           }
 
           await recordActivity({
@@ -430,42 +440,44 @@ router.post('/logout', async (req, res) => {
                   companyName: company.companyName,
                 }
               : null,
-            action: 'LOGOUT',
+            action: "LOGOUT",
             description: `${user.name} logged out.`,
             req,
-          })
+          });
         }
       } catch (error) {
-        console.error('Logout activity identification failed:', error.message)
+        console.error("Logout activity identification failed:", error.message);
       }
     }
 
-    res.clearCookie('token', {
+ 
+
+    res.clearCookie("token", {
       httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      path: '/',
-    })
+      secure: true,
+      sameSite: "none",
+      path: "/",
+    });
 
     return res.status(200).json({
       success: true,
-      message: 'Logged out successfully.',
-    })
+      message: "Logged out successfully.",
+    });
   } catch (error) {
-    console.error('Logout error:', error)
+    console.error("Logout error:", error);
 
-    res.clearCookie('token', {
+    res.clearCookie("token", {
       httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      path: '/',
-    })
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      path: "/",
+    });
 
     return res.status(200).json({
       success: true,
-      message: 'Logged out successfully.',
-    })
+      message: "Logged out successfully.",
+    });
   }
-})
+});
 
-module.exports = router
+module.exports = router;
