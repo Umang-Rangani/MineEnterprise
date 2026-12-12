@@ -239,7 +239,7 @@ export default function EmployeeForm() {
     }
 
     try {
-      const apiBaseUrl = import.meta.env.VITE_API_URL || 'http://localhost:3000'
+      const apiBaseUrl = axiosInstance.defaults.baseURL
       const backendOrigin = new URL(apiBaseUrl).origin
       const normalizedPath = path.startsWith('/') ? path : `/${path}`
 

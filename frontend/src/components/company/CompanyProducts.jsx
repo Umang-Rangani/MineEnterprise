@@ -25,7 +25,7 @@ function getProductImageUrl(imageUrl) {
     return imageUrl
   }
 
-  const baseURL = axiosInstance.defaults.baseURL || 'http://localhost:3000'
+  const baseURL = axiosInstance.defaults.baseURL
   const backendOrigin = new URL(baseURL, window.location.origin).origin
 
   return new URL(imageUrl.startsWith('/') ? imageUrl : `/${imageUrl}`, backendOrigin).href

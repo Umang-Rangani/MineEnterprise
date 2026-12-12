@@ -37,7 +37,7 @@ function getProductImageUrl(filePath) {
     return filePath
   }
 
-  const baseURL = axiosInstance.defaults.baseURL || 'http://localhost:3000'
+  const baseURL = axiosInstance.defaults.baseURL
 
   return `${baseURL.replace(/\/$/, '')}/${filePath.replace(/^\//, '')}`
 }

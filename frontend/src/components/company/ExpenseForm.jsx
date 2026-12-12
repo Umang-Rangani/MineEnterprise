@@ -40,7 +40,7 @@ const roundMoney = (value) => Math.round((Number(value) + Number.EPSILON) * 100)
 const getReceiptUrl = (filePath) => {
   if (!filePath) return ''
 
-  const baseURL = axiosInstance.defaults.baseURL || 'http://localhost:3000'
+  const baseURL = axiosInstance.defaults.baseURL
 
   return `${baseURL.replace(/\/$/, '')}/${filePath.replace(/^\//, '')}`
 }
