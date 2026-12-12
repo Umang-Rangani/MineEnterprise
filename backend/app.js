@@ -97,7 +97,6 @@ app.use("/companies", companiesRouter);
 app.use("/erp/auth", employeeAuthRouter);
 app.use("/erp/employees", employeesRouter);
 app.use("/erp/roles", rolesRouter);
-
 app.use("/erp/products", productsRouter);
 app.use("/erp/categories", categoriesRouter);
 app.use("/erp/inventory", inventoryRouter);

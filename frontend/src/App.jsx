@@ -255,8 +255,8 @@ export default function App() {
 
       {/* 404 Not Found */}
       <Route path="*" element={<NotFound />} />
+
     </Routes>
   )
 }
 
-// આગળનો Issue #8: Default Vite page title client ને યોગ્ય MineERP title થી બદલવો.
