@@ -248,7 +248,7 @@ export default function EmployeeForm() {
       return ''
     }
   }
-
+w
   // Handle profile photo selection.
   const handlePhotoChange = (event) => {
     const file = event.target.files?.[0]
